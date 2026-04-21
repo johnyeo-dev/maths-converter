@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fraction · Decimal · Ratio · % Converter</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f5f3; color: #1a1a1a; min-height: 100vh; padding: 1.5rem 1rem; }
+    .container { max-width: 680px; margin: 0 auto; }
+    h1 { font-size: 20px; font-weight: 600; margin-bottom: 1.5rem; color: #1a1a1a; }
+    .card { background: #fff; border: 1px solid #e5e5e3; border-radius: 12px; padding: 1.25rem; }
+    .result-card { border-radius: 12px; padding: 1rem; text-align: center; border: 2px solid transparent; }
+    .result-card.frac { background: #EEEDFE; border-color: #AFA9EC; }
+    .result-card.dec  { background: #E1F5EE; border-color: #5DCAA5; }
+    .result-card.rat  { background: #FAECE7; border-color: #F0997B; }
+    .result-card.pct  { background: #EAF3DE; border-color: #97C459; }
+    .result-card .label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; margin-bottom: .5rem; }
+    .result-card.frac .label { color: #534AB7; }
+    .result-card.dec  .label { color: #0F6E56; }
+    .result-card.rat  .label { color: #993C1D; }
+    .result-card.pct  .label { color: #3B6D11; }
+    .result-card .value { font-size: 24px; font-weight: 600; min-height: 36px; line-height: 1.2; }
+    .result-card.frac .value { color: #3C3489; }
+    .result-card.dec  .value { color: #085041; }
+    .result-card.rat  .value { color: #712B13; }
+    .result-card.pct  .value { color: #27500A; }
+    .fraction-display { display: flex; flex-direction: column; align-items: center; font-size: 22px; font-weight: 600; color: #3C3489; }
+    .frac-bar { width: 70%; height: 2px; background: #3C3489; margin: 2px 0; }
+    .results-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 1.5rem; }
+    .step { background: #f5f5f3; border-left: 3px solid #ccc; border-radius: 0 8px 8px 0; padding: .75rem 1rem; margin: .5rem 0; font-size: 14px; }
+    .step .step-title { font-weight: 600; margin-bottom: .25rem; font-size: 13px; color: #666; }
+    .tip-box { border-radius: 8px; padding: .75rem 1rem; font-size: 13px; margin: .5rem 0; line-height: 1.6; }
+    .tip-purple { background: #EEEDFE; color: #3C3489; border: 1px solid #AFA9EC; }
+    .tip-teal   { background: #E1F5EE; color: #085041; border: 1px solid #5DCAA5; }
+    .tip-coral  { background: #FAECE7; color: #712B13; border: 1px solid #F0997B; }
+    .tip-amber  { background: #FAEEDA; color: #633806; border: 1px solid #EF9F27; }
+    .tip-green  { background: #EAF3DE; color: #27500A; border: 1px solid #97C459; }
+    .input-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .input-group input { width: 70px; text-align: center; font-size: 18px; padding: 6px; border-radius: 8px; border: 1.5px solid #ccc; outline: none; }
+    .input-group input:focus { border-color: #7F77DD; }
+    .tabs { display: flex; gap: 6px; margin-bottom: 1.5rem; flex-wrap: wrap; }
+    .tab-btn { padding: 7px 14px; border-radius: 8px; border: 1.5px solid #ccc; font-size: 13px; cursor: pointer; background: #f5f5f3; color: #666; transition: all .15s; }
+    .tab-btn.t-frac.active { background: #EEEDFE; border-color: #AFA9EC; color: #3C3489; font-weight: 600; }
+    .tab-btn.t-dec.active  { background: #E1F5EE; border-color: #5DCAA5; color: #085041; font-weight: 600; }
+    .tab-btn.t-rat.active  { background: #FAECE7; border-color: #F0997B; color: #712B13; font-weight: 600; }
+    .tab-btn.t-pct.active  { background: #EAF3DE; border-color: #97C459; color: #27500A; font-weight: 600; }
+    .concepts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+    .concept-card { background: #fff; border: 1px solid #e5e5e3; border-radius: 12px; padding: 1rem; }
+    .concept-title { font-size: 13px; font-weight: 600; margin-bottom: .5rem; }
+    .err { color: #993C1D; font-size: 13px; margin-top: 4px; }
+    .section-title { font-size: 14px; font-weight: 600; color: #1a1a1a; margin-bottom: .75rem; }
+    @media (max-width: 480px) {
+      .results-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h1>Fraction · Decimal · Ratio · % Converter</h1>
+
+  <div class="tabs">
+    <button class="tab-btn t-frac active" onclick="setMode('fraction')" id="tab-fraction">Fraction</button>
+    <button class="tab-btn t-dec"         onclick="setMode('decimal')"  id="tab-decimal">Decimal</button>
+    <button class="tab-btn t-rat"         onclick="setMode('ratio')"    id="tab-ratio">Ratio</button>
+    <button class="tab-btn t-pct"         onclick="setMode('percent')"  id="tab-percent">Percentage</button>
+  </div>
+
+  <div class="card" style="margin-bottom:1.5rem">
+    <div id="input-fraction">
+      <p style="font-size:13px;color:#666;margin-bottom:.75rem">Type in your fraction:</p>
+      <div class="input-group">
+        <input type="number" id="f-num" placeholder="3" min="0" oninput="fromFraction()">
+        <span style="font-size:24px;font-weight:600;color:#999">/</span>
+        <input type="number" id="f-den" placeholder="4" min="1" oninput="fromFraction()">
+      </div>
+      <div class="err" id="err-frac"></div>
+    </div>
+    <div id="input-decimal" style="display:none">
+      <p style="font-size:13px;color:#666;margin-bottom:.75rem">Type in your decimal:</p>
+      <div class="input-group">
+        <input type="number" id="d-val" placeholder="0.75" step="any" style="width:130px" oninput="fromDecimal()">
+      </div>
+      <div class="err" id="err-dec"></div>
+    </div>
+    <div id="input-ratio" style="display:none">
+      <p style="font-size:13px;color:#666;margin-bottom:.75rem">Type in your ratio (e.g. 3 : 4):</p>
+      <div class="input-group">
+        <input type="number" id="r-a" placeholder="3" min="0" oninput="fromRatio()">
+        <span style="font-size:20px;font-weight:600;color:#999">:</span>
+        <input type="number" id="r-b" placeholder="4" min="1" oninput="fromRatio()">
+      </div>
+      <div class="err" id="err-ratio"></div>
+    </div>
+    <div id="input-percent" style="display:none">
+      <p style="font-size:13px;color:#666;margin-bottom:.75rem">Type in your percentage:</p>
+      <div class="input-group">
+        <input type="number" id="p-val" placeholder="75" step="any" style="width:110px" oninput="fromPercent()">
+        <span style="font-size:20px;font-weight:600;color:#999">%</span>
+      </div>
+      <div class="err" id="err-pct"></div>
+    </div>
+  </div>
+
+  <div class="results-grid">
+    <div class="result-card frac">
+      <div class="label">Fraction</div>
+      <div class="value">
+        <div class="fraction-display">
+          <span id="frac-top">3</span>
+          <div class="frac-bar"></div>
+          <span id="frac-bot">4</span>
+        </div>
+      </div>
+    </div>
+    <div class="result-card dec">
+      <div class="label">Decimal</div>
+      <div class="value" id="res-dec">0.75</div>
+    </div>
+    <div class="result-card rat">
+      <div class="label">Ratio</div>
+      <div class="value" id="res-rat">3 : 1</div>
+    </div>
+    <div class="result-card pct">
+      <div class="label">Percentage</div>
+      <div class="value" id="res-pct">75%</div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:1.5rem">
+    <p class="section-title">Step-by-step working</p>
+    <div id="steps-container"></div>
+  </div>
+
+  <div style="margin-bottom:1.5rem">
+    <p class="section-title">Key concepts to remember</p>
+    <div class="concepts-grid">
+      <div class="concept-card">
+        <div class="concept-title">Fraction to Decimal</div>
+        <div class="tip-box tip-teal">Divide the top number by the bottom number.<br><br>3 ÷ 4 = <strong>0.75</strong></div>
+      </div>
+      <div class="concept-card">
+        <div class="concept-title">Decimal to Fraction</div>
+        <div class="tip-box tip-purple">Count decimal places. Put over 10, 100, or 1000. Then simplify!<br><br>0.75 = 75/100 = <strong>3/4</strong></div>
+      </div>
+      <div class="concept-card">
+        <div class="concept-title">Fraction to Ratio</div>
+        <div class="tip-box tip-coral">Ratio compares the part to the rest.<br><br>3/4 → 3 parts, rest = 1 → <strong>3 : 1</strong></div>
+      </div>
+      <div class="concept-card">
+        <div class="concept-title">Decimal &amp; Percentage</div>
+        <div class="tip-box tip-green">× 100 to get %. ÷ 100 to get decimal.<br><br>0.75 × 100 = <strong>75%</strong></div>
+      </div>
+      <div class="concept-card">
+        <div class="concept-title">Simplest Form</div>
+        <div class="tip-box tip-amber">Find the HCF. Divide both top and bottom by it.<br><br>6/8 → HCF=2 → <strong>3/4</strong></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function gcd(a,b){a=Math.abs(a);b=Math.abs(b);while(b){let t=b;b=a%b;a=t}return a}
+function setMode(m){
+  ['fraction','decimal','ratio','percent'].forEach(x=>{
+    document.getElementById('input-'+x).style.display=x===m?'':'none';
+    document.getElementById('tab-'+x).classList.toggle('active',x===m);
+  });
+}
+function showSteps(html){document.getElementById('steps-container').innerHTML=html}
+function setResults(sn,sd,dec,ratA,ratB,pct){
+  document.getElementById('frac-top').textContent=sn;
+  document.getElementById('frac-bot').textContent=sd;
+  document.getElementById('res-dec').textContent=parseFloat(dec.toFixed(6));
+  document.getElementById('res-rat').textContent=ratA+' : '+ratB;
+  document.getElementById('res-pct').textContent=parseFloat(pct.toFixed(4))+'%';
+}
+function fromFraction(){
+  let n=parseInt(document.getElementById('f-num').value);
+  let d=parseInt(document.getElementById('f-den').value);
+  let err=document.getElementById('err-frac');
+  if(isNaN(n)||isNaN(d)){showSteps('');err.textContent='';return}
+  if(d===0){err.textContent='Denominator cannot be 0!';showSteps('');return}
+  err.textContent='';
+  let g=gcd(n,d),sn=n/g,sd=d/g,dec=n/d,pct=dec*100;
+  setResults(sn,sd,dec,sn,sd-sn,pct);
+  let s='';
+  if(g>1){s+=`<div class="step"><div class="step-title">Step 1 — Simplify the fraction</div>HCF of ${n} and ${d} = <strong>${g}</strong><br>${n} ÷ ${g} = ${sn} &nbsp;|&nbsp; ${d} ÷ ${g} = ${sd}<br>Simplest form: <strong>${sn}/${sd}</strong></div>`;}
+  else{s+=`<div class="step"><div class="step-title">Step 1 — Is it in simplest form?</div>HCF of ${n} and ${d} is 1 — already in simplest form: <strong>${n}/${d}</strong></div>`;}
+  s+=`<div class="step"><div class="step-title">Step 2 — Fraction to decimal</div>${sn} ÷ ${sd} = <strong>${parseFloat(dec.toFixed(6))}</strong></div>`;
+  s+=`<div class="step"><div class="step-title">Step 3 — Decimal to percentage</div>${parseFloat(dec.toFixed(6))} × 100 = <strong>${parseFloat(pct.toFixed(4))}%</strong></div>`;
+  s+=`<div class="step"><div class="step-title">Step 4 — Fraction to ratio</div>Rest = ${sd} − ${sn} = ${sd-sn}<br>Ratio = <strong>${sn} : ${sd-sn}</strong></div>`;
+  showSteps(s);
+}
+function fromDecimal(){
+  let d=parseFloat(document.getElementById('d-val').value);
+  let err=document.getElementById('err-dec');
+  if(isNaN(d)){showSteps('');err.textContent='';return}
+  err.textContent='';
+  let ds=parseFloat(d.toFixed(6)).toString();
+  let places=ds.includes('.')?ds.split('.')[1].length:0;
+  let mult=Math.pow(10,places),rawNum=Math.round(d*mult);
+  let g=gcd(Math.abs(rawNum),mult),sn=rawNum/g,sd=mult/g,pct=d*100;
+  setResults(sn,sd,d,sn,sd-sn,pct);
+  let s='';
+  s+=`<div class="step"><div class="step-title">Step 1 — Decimal to percentage</div>${ds} × 100 = <strong>${parseFloat(pct.toFixed(4))}%</strong></div>`;
+  s+=`<div class="step"><div class="step-title">Step 2 — Decimal to fraction</div>${places} decimal place(s) → put over ${mult}:<br>${d} = ${rawNum}/${mult}</div>`;
+  if(g>1){s+=`<div class="step"><div class="step-title">Step 3 — Simplify</div>HCF of ${rawNum} and ${mult} = <strong>${g}</strong><br>Simplest form: <strong>${sn}/${sd}</strong></div>`;}
+  else{s+=`<div class="step"><div class="step-title">Step 3 — Simplify?</div>Already in simplest form: <strong>${rawNum}/${mult}</strong></div>`;}
+  s+=`<div class="step"><div class="step-title">Step 4 — Fraction to ratio</div>Rest = ${sd} − ${sn} = ${sd-sn}<br>Ratio = <strong>${sn} : ${sd-sn}</strong></div>`;
+  showSteps(s);
+}
+function fromRatio(){
+  let a=parseInt(document.getElementById('r-a').value);
+  let b=parseInt(document.getElementById('r-b').value);
+  let err=document.getElementById('err-ratio');
+  if(isNaN(a)||isNaN(b)){showSteps('');err.textContent='';return}
+  if(b===0){err.textContent='Second number cannot be 0!';showSteps('');return}
+  err.textContent='';
+  let total=a+b,g=gcd(a,b),sa=a/g,sb=b/g,dec=a/total,pct=dec*100;
+  let fracG=gcd(a,total),fn=a/fracG,fd=total/fracG;
+  setResults(fn,fd,dec,sa,sb,pct);
+  let s='';
+  s+=`<div class="step"><div class="step-title">Step 1 — Understand the ratio</div>${a} : ${b} means ${a} + ${b} = <strong>${total} total parts</strong></div>`;
+  s+=`<div class="step"><div class="step-title">Step 2 — Ratio to fraction</div>${a} out of ${total} total = ${a}/${total}${fracG>1?' → HCF '+fracG+' → <strong>'+fn+'/'+fd+'</strong>':' (already simplest)'}</div>`;
+  s+=`<div class="step"><div class="step-title">Step 3 — Fraction to decimal</div>${fn} ÷ ${fd} = <strong>${parseFloat(dec.toFixed(6))}</strong></div>`;
+  s+=`<div class="step"><div class="step-title">Step 4 — Decimal to percentage</div>${parseFloat(dec.toFixed(6))} × 100 = <strong>${parseFloat(pct.toFixed(4))}%</strong></div>`;
+  s+=`<div class="step"><div class="step-title">Step 5 — Simplify ratio</div>HCF of ${a} and ${b} = <strong>${g}</strong> → <strong>${sa} : ${sb}</strong></div>`;
+  showSteps(s);
+}
+function fromPercent(){
+  let p=parseFloat(document.getElementById('p-val').value);
+  let err=document.getElementById('err-pct');
+  if(isNaN(p)){showSteps('');err.textContent='';return}
+  err.textContent='';
+  let dec=p/100,ds=parseFloat(dec.toFixed(6)).toString();
+  let places=ds.includes('.')?ds.split('.')[1].length:0;
+  let mult=Math.pow(10,places),rawNum=Math.round(dec*mult);
+  let g=gcd(Math.abs(rawNum),mult),sn=rawNum/g,sd=mult/g;
+  setResults(sn,sd,dec,sn,sd-sn,p);
+  let s='';
+  s+=`<div class="step"><div class="step-title">Step 1 — Percentage to decimal</div>${p}% ÷ 100 = <strong>${parseFloat(dec.toFixed(6))}</strong></div>`;
+  s+=`<div class="step"><div class="step-title">Step 2 — Percentage to fraction</div>${p}% = ${p}/100</div>`;
+  if(g>1){s+=`<div class="step"><div class="step-title">Step 3 — Simplify</div>HCF of ${rawNum} and ${mult} = <strong>${g}</strong><br>Simplest form: <strong>${sn}/${sd}</strong></div>`;}
+  else{s+=`<div class="step"><div class="step-title">Step 3 — Simplify?</div>Already simplest: <strong>${p}/100</strong></div>`;}
+  s+=`<div class="step"><div class="step-title">Step 4 — Fraction to ratio</div>Rest = ${sd} − ${sn} = ${sd-sn}<br>Ratio = <strong>${sn} : ${sd-sn}</strong></div>`;
+  showSteps(s);
+}
+document.getElementById('f-num').value=3;
+document.getElementById('f-den').value=4;
+fromFraction();
+</script>
+</body>
+</html>
